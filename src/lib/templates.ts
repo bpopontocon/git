@@ -6,19 +6,9 @@ export type Template = {
 
 export const templates: Template[] = [
   {
-    id: 'empenho_padrao',
-    name: 'Empenho Padrão',
-    description: 'Modelo básico para notas de empenho.',
-  },
-  {
-    id: 'empenho_servicos',
-    name: 'Empenho de Serviços',
-    description: 'Modelo específico para contratação de serviços.',
-  },
-  {
-    id: 'empenho_material',
-    name: 'Empenho de Material',
-    description: 'Modelo para aquisição de materiais de consumo.',
+    id: 'template_unico',
+    name: 'Nota de Empenho - Padrão Sindicato',
+    description: 'Modelo oficial para notas de empenho do Sindicato dos Produtores Rurais de Janaúba-MG.',
   },
 ];
 

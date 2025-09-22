@@ -15,22 +15,19 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { expenseCategories } from "@/lib/templates";
+import { Textarea } from "@/components/ui/textarea";
 
 export const formSchema = z.object({
-  creditorName: z.string().min(2, "O nome deve ter pelo menos 2 caracteres."),
+  ano: z.coerce.number().min(1900, "Ano inválido."),
+  dataCompetencia: z.string().refine((val) => val && !isNaN(Date.parse(val)), { message: "Data inválida" }),
+  categoria: z.string().min(1, "Campo obrigatório."),
+  centroDeCusto: z.string().min(1, "Campo obrigatório."),
+  descricao: z.string().min(1, "Campo obrigatório."),
+  fornecedor: z.string().min(2, "O nome deve ter pelo menos 2 caracteres."),
   cnpjCpf: z.string().min(11, "CNPJ/CPF inválido.").max(18, "CNPJ/CPF inválido."),
-  expenseCategory: z.string({ required_error: "Selecione uma categoria." }),
-  value: z.coerce.number().positive("O valor deve ser positivo."),
-  date: z.string().refine((val) => val && !isNaN(Date.parse(val)), { message: "Data inválida" })
+  valor: z.coerce.number().positive("O valor deve ser positivo."),
+  desconto: z.coerce.number().min(0, "O desconto não pode ser negativo.").optional().default(0),
 });
 
 export type FormData = z.infer<typeof formSchema>;
@@ -43,10 +40,15 @@ export function CustomizationForm({ onFormChange }: CustomizationFormProps) {
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      creditorName: "",
+      ano: new Date().getFullYear(),
+      dataCompetencia: new Date().toISOString().split('T')[0],
+      categoria: "",
+      centroDeCusto: "",
+      descricao: "",
+      fornecedor: "",
       cnpjCpf: "",
-      value: 0,
-      date: new Date().toISOString().split('T')[0],
+      valor: 0,
+      desconto: 0,
     },
     mode: "onChange"
   });
@@ -61,18 +63,85 @@ export function CustomizationForm({ onFormChange }: CustomizationFormProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>2. Customizar Campos</CardTitle>
-        <CardDescription>Preencha os detalhes do empenho.</CardDescription>
+        <CardTitle>Detalhes do Empenho</CardTitle>
+        <CardDescription>Preencha os detalhes para gerar o documento.</CardDescription>
       </CardHeader>
       <CardContent>
         <Form {...form}>
           <form className="space-y-6">
-            <FormField
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                control={form.control}
+                name="ano"
+                render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Orçamento de (Ano)</FormLabel>
+                        <FormControl>
+                            <Input type="number" placeholder="Ano" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )}
+                />
+                <FormField
+                control={form.control}
+                name="dataCompetencia"
+                render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Data de Competência</FormLabel>
+                        <FormControl>
+                            <Input type="date" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )}
+                />
+            </div>
+             <FormField
               control={form.control}
-              name="creditorName"
+              name="categoria"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Nome do Credor</FormLabel>
+                  <FormLabel>Categoria</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Ex: Material de Consumo" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="centroDeCusto"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Centro de Custo</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Ex: Administrativo" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
+              control={form.control}
+              name="descricao"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Descrição</FormLabel>
+                  <FormControl>
+                    <Textarea placeholder="Descrição detalhada da despesa" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="fornecedor"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Fornecedor</FormLabel>
                   <FormControl>
                     <Input placeholder="Nome da empresa ou pessoa" {...field} />
                   </FormControl>
@@ -96,7 +165,7 @@ export function CustomizationForm({ onFormChange }: CustomizationFormProps) {
              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField
                 control={form.control}
-                name="value"
+                name="valor"
                 render={({ field }) => (
                     <FormItem>
                     <FormLabel>Valor (R$)</FormLabel>
@@ -109,42 +178,18 @@ export function CustomizationForm({ onFormChange }: CustomizationFormProps) {
                 />
                 <FormField
                 control={form.control}
-                name="date"
+                name="desconto"
                 render={({ field }) => (
                     <FormItem>
-                    <FormLabel>Data de Emissão</FormLabel>
+                    <FormLabel>Desconto (R$)</FormLabel>
                     <FormControl>
-                        <Input type="date" {...field} />
+                        <Input type="number" placeholder="0.00" {...field} />
                     </FormControl>
                     <FormMessage />
                     </FormItem>
                 )}
                 />
             </div>
-            <FormField
-              control={form.control}
-              name="expenseCategory"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Categoria da Despesa</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Selecione uma categoria" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {expenseCategories.map((cat) => (
-                        <SelectItem key={cat.id} value={cat.id}>
-                          {cat.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
           </form>
         </Form>
       </CardContent>

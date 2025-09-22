@@ -3,7 +3,7 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 
 export const metadata: Metadata = {
-  title: 'bpo.con',
+  title: 'Gerador de Empenho',
   description: 'Gerador de Documentos de Empenho',
 };
 

@@ -16,28 +16,25 @@ type TemplateSelectorProps = {
 };
 
 export function TemplateSelector({ selectedTemplate, onTemplateChange }: TemplateSelectorProps) {
+  // Since there is only one template, we can simplify this component or even remove it.
+  // For now, let's just display it without interaction.
+  if (templates.length === 0) {
+    return null;
+  }
+  
   return (
     <Card>
       <CardHeader>
-        <CardTitle>1. Selecionar Template</CardTitle>
-        <CardDescription>Escolha um modelo de empenho para começar.</CardDescription>
+        <CardTitle>1. Template Selecionado</CardTitle>
+        <CardDescription>O modelo de empenho padrão será utilizado.</CardDescription>
       </CardHeader>
       <CardContent>
-        <RadioGroup
-          value={selectedTemplate}
-          onValueChange={onTemplateChange}
-          className="space-y-4"
-        >
-          {templates.map((template) => (
-            <div key={template.id} className="flex items-start space-x-4 p-4 rounded-md border border-border has-[:checked]:border-accent has-[:checked]:bg-accent/10 transition-colors">
-              <RadioGroupItem value={template.id} id={template.id} className="mt-1"/>
-              <Label htmlFor={template.id} className="w-full cursor-pointer">
-                <span className="font-semibold block">{template.name}</span>
-                <span className="text-sm text-muted-foreground font-normal">{template.description}</span>
-              </Label>
+        <div className="flex items-start space-x-4 p-4 rounded-md border border-accent bg-accent/10">
+            <div className="w-full">
+                <span className="font-semibold block">{templates[0].name}</span>
+                <span className="text-sm text-muted-foreground font-normal">{templates[0].description}</span>
             </div>
-          ))}
-        </RadioGroup>
+        </div>
       </CardContent>
     </Card>
   );

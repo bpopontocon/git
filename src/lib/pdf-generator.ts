@@ -1,8 +1,7 @@
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import type { FormData } from '@/components/customization-form';
-import { templates, expenseCategories } from '@/lib/templates';
-import { font } from './font'; // A custom base64 encoded font file would be better, but for now we rely on standard fonts
+import { font } from './font';
 
 declare module 'jspdf' {
   interface jsPDF {
@@ -12,8 +11,9 @@ declare module 'jspdf' {
 
 export const generatePdf = (formData: FormData, templateId: string) => {
     const doc = new jsPDF();
+    const pageHeight = doc.internal.pageSize.height || doc.internal.pageSize.getHeight();
+    const pageWidth = doc.internal.pageSize.width || doc.internal.pageSize.getWidth();
 
-    // Add Prompt font if available, otherwise use default
     try {
         if (font) {
             doc.addFileToVFS("Prompt-Regular.ttf", font);
@@ -21,60 +21,134 @@ export const generatePdf = (formData: FormData, templateId: string) => {
             doc.setFont("Prompt");
         }
     } catch (e) {
-        console.error("Could not add font:", e);
-        // Continue with default font
+        console.error("Could not add font, using default:", e);
     }
-
-
-    const template = templates.find(t => t.id === templateId);
-    const category = expenseCategories.find(c => c.id === formData.expenseCategory);
-    const formattedValue = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(formData.value || 0);
-    const formattedDate = formData.date ? new Date(formData.date + 'T00:00:00').toLocaleDateString('pt-BR') : '...';
-
-    doc.setFontSize(18);
-    doc.text("NOTA DE EMPENHO", 105, 20, { align: "center" });
-
-    doc.setFontSize(11);
-    doc.setTextColor(100);
-    doc.text(template?.name || '', 105, 28, { align: "center" });
-
-    doc.autoTable({
-        startY: 40,
-        head: [['Credor', 'CNPJ/CPF']],
-        body: [[formData.creditorName, formData.cnpjCpf]],
-        theme: 'grid',
-        styles: { font: "Helvetica", fontStyle: 'normal' }
-    });
-
-    let finalY = (doc as any).lastAutoTable.finalY;
-
-    doc.autoTable({
-        startY: finalY + 5,
-        head: [['Data', 'Valor', 'Categoria']],
-        body: [[formattedDate, formattedValue, category?.name || '...']],
-        theme: 'grid',
-        styles: { font: "Helvetica", fontStyle: 'normal' }
-    });
-
-    finalY = (doc as any).lastAutoTable.finalY;
     
-    doc.setFontSize(11);
-    doc.setTextColor(0,0,0);
-    const text = `Pelo presente documento, fica empenhada a favor do credor acima qualificado, a importância de ${formattedValue}, para fazer face à despesa com ${category?.name?.toLowerCase() || '...'}.`;
-    const splitText = doc.splitTextToSize(text, 180);
-    doc.text(splitText, 14, finalY + 15);
+    const formatCurrency = (value?: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value || 0);
+    const formatDate = (dateString?: string) => dateString ? new Date(dateString + 'T00:00:00').toLocaleDateString('pt-BR') : '...';
 
-    const signatureY = finalY > 200 ? 250 : finalY + 60;
+    const valor = formData.valor || 0;
+    const desconto = formData.desconto || 0;
+    const valorAPagar = valor - desconto;
 
-    doc.text("____________________________", 30, signatureY);
-    doc.text("Ordenador de Despesa", 40, signatureY + 5);
-    
-    doc.text("____________________________", 115, signatureY);
-    doc.text("Credor", 135, signatureY + 5);
-
+    // Header
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'bold');
+    doc.text("SINDICATO DOS PRODUTORES RURAIS DE JANAÚBA-MG", pageWidth / 2, 15, { align: "center" });
+    doc.text("NOTA DE EMPENHO", pageWidth / 2, 25, { align: "center" });
+    doc.setFont('helvetica', 'normal');
     doc.setFontSize(9);
-    doc.setTextColor(150);
-    doc.text(`bpo.con - Gerado em ${new Date().toLocaleDateString('pt-BR')}`, 105, 290, { align: 'center'});
 
-    doc.save(`empenho_${formData.creditorName?.replace(/\s/g, '_') || 'documento'}.pdf`);
+    // Body
+    let yPos = 35;
+    const text = "O ordenador da despesa, para eleita da execução orçamentária, determina que seja empenhada neste exercício a importância abaixo descriminada:";
+    const splitText = doc.splitTextToSize(text, pageWidth - 28);
+    doc.text(splitText, 14, yPos);
+    yPos += (splitText.length * 5) + 5;
+
+    // Details section
+    const startX = 14;
+    const endX = pageWidth - 14;
+    
+    doc.line(startX, yPos, endX, yPos); // Top line
+    yPos += 5;
+    doc.text(`Orçamento de: ${formData.ano}`, startX, yPos);
+    doc.text(`Tipo: Ordinário`, endX, yPos, { align: 'right' });
+    yPos += 5;
+    doc.line(startX, yPos, endX, yPos);
+    yPos += 5;
+    doc.text(`Data: ${formatDate(formData.dataCompetencia)}`, startX, yPos);
+    yPos += 5;
+    doc.line(startX, yPos, endX, yPos);
+    yPos += 5;
+    doc.text(`Categoria: ${formData.categoria}`, startX, yPos);
+    yPos += 5;
+    doc.line(startX, yPos, endX, yPos);
+    yPos += 5;
+    doc.text(`Centro de Custo: ${formData.centroDeCusto}`, startX, yPos);
+    yPos += 5;
+    doc.line(startX, yPos, endX, yPos);
+    yPos += 5;
+    const descLines = doc.splitTextToSize(`Descrição: ${formData.descricao}`, endX - startX);
+    doc.text(descLines, startX, yPos);
+    yPos += (descLines.length * 5);
+    doc.line(startX, yPos, endX, yPos);
+    yPos += 5;
+    doc.text(`Fornecedor: ${formData.fornecedor}`, startX, yPos);
+    yPos += 5;
+    doc.line(startX, yPos, endX, yPos);
+    yPos += 5;
+    doc.text(`CNPJ/CPF: ${formData.cnpjCpf}`, startX, yPos);
+    yPos += 5;
+    doc.line(startX, yPos, endX, yPos);
+    yPos += 8;
+
+    const text2 = `Pela presente fica empenhada a importância de ${formatCurrency(formData.valor)}, referente a despesa acima mencionada, da qual é dada plena quitação na data: ${formatDate(formData.dataCompetencia)}`;
+    const splitText2 = doc.splitTextToSize(text2, pageWidth - 28);
+    doc.text(splitText2, 14, yPos);
+    yPos += (splitText2.length * 5) + 10;
+    
+    // Ordenador
+    doc.text("Ordenador da Despesa: ____________________________", pageWidth / 2, yPos, { align: "center"});
+    yPos += 5;
+    doc.setFontSize(8);
+    doc.text("Paulo Cesar Mendes Alves (Presidente - CPF: 588.624.806-44)", pageWidth / 2, yPos, { align: "center"});
+    yPos += 10;
+    doc.setFontSize(9);
+
+    // Saldo section
+    doc.setLineDash([1, 1], 0);
+    doc.line(startX, yPos, endX, yPos);
+    doc.setLineDash([], 0);
+    yPos += 5;
+    doc.text("Sendo o saldo da dotação orçamentária o abaixo demonstrado:", pageWidth / 2, yPos, { align: "center"});
+    yPos += 8;
+
+    doc.text("Saldo Anterior: Verificar", startX, yPos);
+    doc.text(`Valor Liquidado: ${formatCurrency(valor)}`, pageWidth / 2 + 5, yPos);
+    yPos += 5;
+    doc.text(`Valor Empenhado: ${formatCurrency(valor)}`, startX, yPos);
+    doc.text(`Desconto: ${formatCurrency(desconto)}`, pageWidth / 2 + 5, yPos);
+    yPos += 5;
+    doc.text("Saldo Atual: Verificar", startX, yPos);
+    doc.text(`Valor Líquido: ${formatCurrency(valorAPagar)}`, pageWidth / 2 + 5, yPos);
+    yPos += 8;
+
+    // Assinaturas
+    doc.setLineDash([1, 1], 0);
+    doc.line(startX, yPos, endX, yPos);
+    doc.setLineDash([], 0);
+    yPos += 5;
+    doc.text("Assinaturas:", startX, yPos);
+    yPos += 8;
+
+    const col1X = startX + 10;
+    const col2X = pageWidth / 2 + 10;
+    doc.text("Nome:", col1X, yPos);
+    doc.text("Nome:", col2X, yPos);
+    yPos += 8;
+    doc.text("CPF:", col1X, yPos);
+    doc.text("CPF:", col2X, yPos);
+    yPos += 8;
+    doc.text("Cargo:", col1X, yPos);
+    doc.text("Cargo:", col2X, yPos);
+    yPos += 8;
+    doc.text("Data:", col1X, yPos);
+    doc.text("Data:", col2X, yPos);
+    yPos += 10;
+
+    // Recebi
+    doc.setLineDash([1, 1], 0);
+    doc.line(startX, yPos, endX, yPos);
+    doc.setLineDash([], 0);
+    yPos += 5;
+    const text3 = `Recebi(emos) a importância de ${formatCurrency(valor)}, refere a despesa acima mencionada, da qual e dada plena quitação na data:`;
+    const splitText3 = doc.splitTextToSize(text3, pageWidth - 28);
+    doc.text(splitText3, startX, yPos);
+    yPos += (splitText3.length * 5) + 5;
+    doc.text("Nome:", startX, yPos);
+    yPos += 8;
+    doc.text("CPF:", startX, yPos);
+    
+    doc.save(`empenho_${formData.fornecedor?.replace(/\s/g, '_') || 'documento'}.pdf`);
 }

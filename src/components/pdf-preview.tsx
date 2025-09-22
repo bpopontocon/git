@@ -1,74 +1,109 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import type { FormData } from "./customization-form";
-import { templates, expenseCategories } from "@/lib/templates";
 
 type PdfPreviewProps = {
   formData: Partial<FormData>;
   templateId: string;
 };
 
-export function PdfPreview({ formData, templateId }: PdfPreviewProps) {
-  const template = templates.find(t => t.id === templateId);
-  const category = expenseCategories.find(c => c.id === formData.expenseCategory);
-  const formattedValue = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(formData.value || 0);
-  const formattedDate = formData.date ? new Date(formData.date + 'T00:00:00').toLocaleDateString('pt-BR') : '...';
+export function PdfPreview({ formData }: PdfPreviewProps) {
+  const formatCurrency = (value?: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value || 0);
+  const formatDate = (dateString?: string) => dateString ? new Date(dateString + 'T00:00:00').toLocaleDateString('pt-BR') : '...';
+
+  const valor = formData.valor || 0;
+  const desconto = formData.desconto || 0;
+  const valorAPagar = valor - desconto;
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>3. Pré-visualização</CardTitle>
+        <CardTitle>Pré-visualização do PDF</CardTitle>
         <CardDescription>Revise o conteúdo do documento.</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="bg-white text-black p-8 rounded-md shadow-lg aspect-[1/1.414] overflow-y-auto font-serif text-sm">
-          <header className="text-center mb-8">
-            <h2 className="text-xl font-bold uppercase tracking-wider">Nota de Empenho</h2>
-            <p className="text-xs text-gray-600">{template?.name}</p>
+        <div className="bg-white text-black p-8 rounded-md shadow-lg aspect-[1/1.414] overflow-y-auto font-serif text-[10px] leading-relaxed">
+          <header className="text-center mb-6">
+            <h2 className="text-sm font-bold uppercase tracking-wider">SINDICATO DOS PRODUTORES RURAIS DE JANAÚBA-MG</h2>
+            <h3 className="text-sm font-bold uppercase mt-4">NOTA DE EMPENHO</h3>
           </header>
 
           <section>
-            <div className="border border-gray-300 rounded p-4">
-                <h3 className="font-bold mb-2">Detalhes do Credor</h3>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-2">
-                  <div><strong>Credor:</strong><br/>{formData.creditorName || '...'}</div>
-                  <div><strong>CNPJ/CPF:</strong><br/>{formData.cnpjCpf || '...'}</div>
-                </div>
+            <p className="mb-4">
+              O ordenador da despesa, para eleita da execução orçamentária, determina que seja empenhada neste exercício a importância abaixo descriminada:
+            </p>
+
+            <div className="flex justify-between items-end border-b border-black pb-1 mb-2">
+                <span>Orçamento de: {formData.ano || '{Ano}'}</span>
+                <span>Tipo: Ordinário</span>
+            </div>
+            <div className="border-b border-black pb-1 mb-2">
+                Data: {formatDate(formData.dataCompetencia) || '{Data de Competência}'}
             </div>
 
-            <div className="border border-gray-300 rounded p-4 mt-4">
-                 <h3 className="font-bold mb-2">Detalhes da Despesa</h3>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-2">
-                    <div><strong>Data:</strong><br/>{formattedDate}</div>
-                    <div><strong>Valor:</strong><br/>{formattedValue}</div>
-                    <div className="col-span-2"><strong>Categoria:</strong><br/>{category?.name || '...'}</div>
-                </div>
-            </div>
-            
-            <Separator className="my-6 bg-gray-200"/>
+            <div className="border-b border-black pb-1 mb-2">Categoria: {formData.categoria || '{Categoria}'}</div>
+            <div className="border-b border-black pb-1 mb-2">Centro de Custo: {formData.centroDeCusto || '{Centro de Custo}'}</div>
+            <div className="border-b border-black pb-1 mb-2">Descrição: {formData.descricao || '{Descrição}'}</div>
+            <div className="border-b border-black pb-1 mb-2">Fornecedor: {formData.fornecedor || '{Fornecedor}'}</div>
+            <div className="border-b border-black pb-1 mb-2">CNPJ/CPF: {formData.cnpjCpf || '{CNPJ/CPF}'}</div>
 
-            <div>
-              <p>
-                Pelo presente documento, fica empenhada a favor do credor acima qualificado, a importância de <strong className="font-bold">{formattedValue}</strong>, para fazer face à despesa com {category?.name?.toLowerCase() || '...'}.
-              </p>
+            <p className="mt-4">
+              Pela presente fica empenhada a importância de R$ {formatCurrency(formData.valor)}, referente a despesa acima mencionada, da qual é dada plena quitação na data: {formatDate(formData.dataCompetencia) || '{Data de Competência}'}
+            </p>
+
+            <div className="mt-6 text-center">
+                <p>Ordenador da Despesa: _________________________</p>
+                <p className="text-xs">Paulo Cesar Mendes Alves (Presidente - CPF: 588.624.806-44)</p>
             </div>
           </section>
 
-          <footer className="mt-24 text-center text-xs text-gray-700">
-            <div className="flex justify-around items-start">
-                <div className="w-2/5">
-                    <div className="border-t border-black w-full mx-auto pt-1">
-                        Assinatura do Ordenador de Despesa
-                    </div>
-                </div>
-                <div className="w-2/5">
-                    <div className="border-t border-black w-full mx-auto pt-1">
-                        Assinatura do Credor
-                    </div>
-                </div>
+          <Separator className="my-4 bg-black" />
+
+          <section className="text-center mb-4">
+            <p>Sendo o saldo da dotação orçamentária o abaixo demonstrado:</p>
+          </section>
+
+          <section className="grid grid-cols-2 gap-x-8 text-xs mb-4">
+            <div>
+              <p>Saldo Anterior: Verificar</p>
+              <p>Valor Empenhado: {formatCurrency(formData.valor)}</p>
+              <p>Saldo Atual: Verificar</p>
             </div>
-            <p className="mt-8">bpo.con - Gerado em {new Date().toLocaleDateString('pt-BR')}</p>
-          </footer>
+             <div>
+              <p>Valor Liquidado: {formatCurrency(formData.valor)}</p>
+              <p>Desconto: {formatCurrency(formData.desconto)}</p>
+              <p>Valor Líquido: {formatCurrency(valorAPagar)}</p>
+            </div>
+          </section>
+
+          <Separator className="my-4 bg-black" />
+          
+          <section className="grid grid-cols-2 gap-x-8 mt-6 text-xs">
+            <div>
+              <p className="font-bold mb-2">Assinaturas:</p>
+              <p>Nome:</p>
+              <p className="mt-2">CPF:</p>
+              <p className="mt-2">Cargo:</p>
+              <p className="mt-2">Data:</p>
+            </div>
+            <div>
+              <p className="font-bold mb-2">&nbsp;</p>
+              <p>Nome:</p>
+              <p className="mt-2">CPF:</p>
+              <p className="mt-2">Cargo:</p>
+              <p className="mt-2">Data:</p>
+            </div>
+          </section>
+
+           <Separator className="my-4 bg-black" />
+
+            <section className="mt-4 text-xs">
+                <p>Recebi(emos) a importância de R$ {formatCurrency(valor)}, refere a despesa acima mencionada, da qual e dada plena quitação na data:</p>
+                <div className="mt-4">
+                    <p>Nome:</p>
+                    <p className="mt-2">CPF:</p>
+                </div>
+            </section>
         </div>
       </CardContent>
     </Card>
