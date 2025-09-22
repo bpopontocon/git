@@ -146,7 +146,7 @@ function AccountsTable({ contas, formatCurrency, formatDate, getStatusVariant }:
                       <TableCell className="text-right">
                         <Tooltip>
                             <TooltipTrigger asChild>
-                                <Link href={`/empenho?fornecedor=${encodeURIComponent(conta.fornecedor?.nome || '')}&valor=${conta.pago}&descricao=${encodeURIComponent(conta.descricao)}&cnpjCpf=${encodeURIComponent(conta.fornecedor?.documento || '')}`} passHref>
+                                <Link href={`/empenho?fornecedor=${encodeURIComponent(conta.fornecedor?.nome || '')}&valor=${conta.pago}&descricao=${encodeURIComponent(conta.descricao || '')}&cnpjCpf=${encodeURIComponent(conta.fornecedor?.documento || '')}`} passHref>
                                   <Button variant="ghost" size="icon">
                                     <FilePlus className="h-5 w-5" />
                                   </Button>
