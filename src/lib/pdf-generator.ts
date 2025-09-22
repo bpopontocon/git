@@ -13,10 +13,18 @@ declare module 'jspdf' {
 export const generatePdf = (formData: FormData, templateId: string) => {
     const doc = new jsPDF();
 
-    // Add Prompt font
-    doc.addFileToVFS("Prompt-Regular.ttf", font);
-    doc.addFont("Prompt-Regular.ttf", "Prompt", "normal");
-    doc.setFont("Prompt");
+    // Add Prompt font if available, otherwise use default
+    try {
+        if (font) {
+            doc.addFileToVFS("Prompt-Regular.ttf", font);
+            doc.addFont("Prompt-Regular.ttf", "Prompt", "normal");
+            doc.setFont("Prompt");
+        }
+    } catch (e) {
+        console.error("Could not add font:", e);
+        // Continue with default font
+    }
+
 
     const template = templates.find(t => t.id === templateId);
     const category = expenseCategories.find(c => c.id === formData.expenseCategory);
@@ -35,7 +43,7 @@ export const generatePdf = (formData: FormData, templateId: string) => {
         head: [['Credor', 'CNPJ/CPF']],
         body: [[formData.creditorName, formData.cnpjCpf]],
         theme: 'grid',
-        styles: { font: "Prompt", fontStyle: 'normal' }
+        styles: { font: "Helvetica", fontStyle: 'normal' }
     });
 
     let finalY = (doc as any).lastAutoTable.finalY;
@@ -45,7 +53,7 @@ export const generatePdf = (formData: FormData, templateId: string) => {
         head: [['Data', 'Valor', 'Categoria']],
         body: [[formattedDate, formattedValue, category?.name || '...']],
         theme: 'grid',
-        styles: { font: "Prompt", fontStyle: 'normal' }
+        styles: { font: "Helvetica", fontStyle: 'normal' }
     });
 
     finalY = (doc as any).lastAutoTable.finalY;
@@ -68,5 +76,5 @@ export const generatePdf = (formData: FormData, templateId: string) => {
     doc.setTextColor(150);
     doc.text(`bpo.con - Gerado em ${new Date().toLocaleDateString('pt-BR')}`, 105, 290, { align: 'center'});
 
-    doc.save(`empenho_${formData.creditorName?.replace(/\s/g, '_')}.pdf`);
+    doc.save(`empenho_${formData.creditorName?.replace(/\s/g, '_') || 'documento'}.pdf`);
 }
