@@ -30,14 +30,13 @@ export default function ContasPagasPage() {
         if (result && result.itens) {
             setContas(result.itens);
         } else {
-            // This case handles both undefined result and result without 'itens'
-            setContas([]); // Or set to mock data if preferred
+            setContas([]); 
             setError('Nenhuma conta encontrada ou formato de resposta inesperado.');
         }
 
       } catch (e: any) {
-        console.error("Falha ao buscar contas, usando dados de exemplo.", e);
-        setError('Falha ao conectar com a API. Exibindo dados de exemplo.');
+        console.error("Falha ao buscar contas:", e);
+        setError(e.message || 'Falha ao conectar com a API. Exibindo dados de exemplo.');
         // In case of API failure, it automatically uses mock data from the flow
         const mockResult = await getContasPagas({ data_vencimento_de: '2024-01-01', data_vencimento_ate: '2024-12-31' });
         setContas(mockResult.itens);

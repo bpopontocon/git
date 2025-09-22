@@ -102,14 +102,20 @@ const fetchContasAPagarFlow = ai.defineFlow(
     async (params) => {
         // In a real scenario, you would implement OAuth2 to get the token.
         // For this example, we'll use a placeholder.
-        const accessToken = process.env.CONTA_AZUL_ACCESS_TOKEN || 'DUMMY_TOKEN';
+        const accessToken = process.env.CONTA_AZUL_ACCESS_TOKEN;
         
-        if (!accessToken || accessToken === 'DUMMY_TOKEN' || !process.env.CONTA_AZUL_API_BASE_URL) {
-            console.warn("Conta Azul config not set. Using mock data.");
+        if (!accessToken || accessToken === 'DUMMY_TOKEN') {
+            console.warn("Conta Azul access token not set. Using mock data.");
             return mockData;
         }
 
-        const url = new URL(`${process.env.CONTA_AZUL_API_BASE_URL}/v1/financeiro/eventos-financeiros/contas-a-pagar/buscar`);
+        const baseUrl = process.env.CONTA_AZUL_API_BASE_URL;
+        if (!baseUrl) {
+             console.error("Conta Azul API base URL is not configured.");
+             throw new Error("A URL da API do Conta Azul não está configurada.");
+        }
+        
+        const url = new URL(`${baseUrl}/v1/financeiro/eventos-financeiros/contas-a-pagar/buscar`);
         
         // Append params to URL
         Object.entries(params).forEach(([key, value]) => {
@@ -134,7 +140,7 @@ const fetchContasAPagarFlow = ai.defineFlow(
             if (!response.ok) {
                 const errorBody = await response.text();
                 console.error(`API Error: ${response.status} ${response.statusText}`, errorBody);
-                throw new Error(`Falha na chamada da API: ${response.statusText}`);
+                throw new Error(`Falha na chamada da API: ${response.statusText}. Verifique o token de acesso.`);
             }
 
             const data = await response.json();
@@ -148,10 +154,10 @@ const fetchContasAPagarFlow = ai.defineFlow(
 
             return parsedData.data;
 
-        } catch (error) {
+        } catch (error: any) {
             console.error("Error fetching data from Conta Azul API, returning mock data.", error);
             // Fallback to mock data in case of any error
-            return mockData;
+            throw new Error(`Erro ao buscar dados do Conta Azul: ${error.message}. Usando dados de exemplo.`);
         }
     }
 );
@@ -162,5 +168,10 @@ export async function getContasPagas(params: ContaAzulParams): Promise<ContasAPa
         ...params,
         status: ['PAGO']
     };
-    return fetchContasAPagarFlow(apiParams);
+    try {
+        return await fetchContasAPagarFlow(apiParams);
+    } catch (error) {
+        console.warn("Falling back to mock data due to an error in fetchContasAPagarFlow.", error);
+        return mockData;
+    }
 }
