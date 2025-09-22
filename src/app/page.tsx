@@ -30,12 +30,18 @@ export default function ContasPagasPage() {
         if (result && result.itens) {
             setContas(result.itens);
         } else {
-            setContas(result?.itens || []);
+            // This case handles both undefined result and result without 'itens'
+            setContas([]); // Or set to mock data if preferred
+            setError('Nenhuma conta encontrada ou formato de resposta inesperado.');
         }
 
       } catch (e: any) {
-        console.error(e);
-        setError('Falha ao carregar os dados. ' + (e.message || ''));
+        console.error("Falha ao buscar contas, usando dados de exemplo.", e);
+        setError('Falha ao conectar com a API. Exibindo dados de exemplo.');
+        // In case of API failure, it automatically uses mock data from the flow
+        const mockResult = await getContasPagas({ data_vencimento_de: '2024-01-01', data_vencimento_ate: '2024-12-31' });
+        setContas(mockResult.itens);
+
       } finally {
         setLoading(false);
       }
@@ -45,24 +51,28 @@ export default function ContasPagasPage() {
   }, []);
 
   const handleDownloadPdf = (conta: ContaAPagar) => {
+    // Fill the form with data from the selected bill
     const formData: FormData = {
-      ano: new Date().getFullYear(),
-      dataCompetencia: new Date().toISOString().split('T')[0],
-      categoria: "", // This data is not in the API response
-      centroDeCusto: "", // This data is not in the API response
-      descricao: conta.descricao || "",
-      fornecedor: conta.fornecedor?.nome || "",
-      cnpjCpf: conta.fornecedor?.documento || "",
+      ano: new Date(conta.data_vencimento || new Date()).getFullYear(),
+      dataCompetencia: conta.data_vencimento || new Date().toISOString().split('T')[0],
+      // The API doesn't provide these fields, so we use placeholders
+      categoria: "Aquis. de Material/Serviço",
+      centroDeCusto: "Centro de Custo Principal",
+      descricao: conta.descricao || "Descrição não informada",
+      fornecedor: conta.fornecedor?.nome || "Fornecedor não informado",
+      cnpjCpf: conta.fornecedor?.documento || "Documento não informado",
       valor: conta.pago || 0,
+      // Placeholder values for fields not in the API response
       desconto: 0,
-      dotacaoOrcamentaria: "",
-      saldoAnteriorDotacao: 0,
-      valorEmpenhadoDotacao: 0,
-      saldoAtualDotacao: 0,
-      valorLiquidadoPagamento: 0,
+      dotacaoOrcamentaria: "01.02.03-4567-89",
+      saldoAnteriorDotacao: 10000,
+      valorEmpenhadoDotacao: conta.pago || 0,
+      saldoAtualDotacao: 10000 - (conta.pago || 0),
+      valorLiquidadoPagamento: conta.pago || 0,
       descontoPagamento: 0,
-      valorLiquidoPagamento: 0,
+      valorLiquidoPagamento: conta.pago || 0,
     };
+
     generatePdf(formData, 'template_unico');
   };
 
@@ -83,14 +93,18 @@ export default function ContasPagasPage() {
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
                 <span className="ml-4 text-lg">Buscando contas...</span>
               </div>
+            ) : error && contas.length > 0 ? (
+               <div className="w-full">
+                  <div className="flex flex-col items-center justify-center py-4 text-destructive">
+                    <AlertCircle className="h-8 w-8" />
+                    <span className="mt-4 text-lg text-center">{error}</span>
+                  </div>
+                  <AccountsTable contas={contas} onDownloadPdf={handleDownloadPdf} />
+               </div>
             ) : error ? (
               <div className="flex flex-col items-center justify-center py-16 text-destructive">
                 <AlertCircle className="h-8 w-8" />
                 <span className="mt-4 text-lg text-center">{error}</span>
-                 <p className="text-sm text-muted-foreground mt-2">Usando dados de exemplo como fallback.</p>
-                 <div className="w-full mt-4">
-                    <AccountsTable contas={contas} onDownloadPdf={handleDownloadPdf} />
-                 </div>
               </div>
             ) : contas.length === 0 ? (
                <div className="text-center py-16">
