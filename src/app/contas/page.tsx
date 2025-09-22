@@ -6,19 +6,100 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
-import { ArrowLeft, FilePlus } from "lucide-react";
+import { ArrowLeft, FilePlus, Loader2 } from "lucide-react";
+import type { ContaAPagar } from "@/ai/flows/conta-azul-flow";
+import { getPaidBills } from "@/ai/flows/conta-azul-flow";
+import { useEffect, useState } from "react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
-// Mock data - we will replace this with API data
-const paidAccounts = [
-  { id: "1", provider: "Empresa de Software LTDA", emissionDate: "2024-07-15", value: 1250.00, status: "pago" },
-  { id: "2", provider: "Fornecedor de Equipamentos SA", emissionDate: "2024-07-12", value: 3800.50, status: "pago" },
-  { id: "3", provider: "Consultoria e Serviços ME", emissionDate: "2024-07-10", value: 850.75, status: "pago" },
-  { id: "4", provider: "Material de Escritório & Cia", emissionDate: "2024-07-08", value: 350.00, status: "pago" },
-];
 
 export default function ContasPage() {
+  const [accounts, setAccounts] = useState<ContaAPagar[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function fetchAccounts() {
+      try {
+        setLoading(true);
+        const paidAccounts = await getPaidBills();
+        setAccounts(paidAccounts);
+      } catch (e: any) {
+        setError("Não foi possível carregar as contas pagas. Verifique a conexão com a API.");
+        console.error(e);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchAccounts();
+  }, []);
+
+
   const formatCurrency = (value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
   const formatDate = (dateString: string) => new Date(dateString + 'T00:00:00').toLocaleDateString('pt-BR');
+
+  const renderContent = () => {
+    if (loading) {
+      return (
+        <div className="flex items-center justify-center p-8">
+          <Loader2 className="mr-2 h-8 w-8 animate-spin" />
+          <span className="text-lg">Carregando contas...</span>
+        </div>
+      )
+    }
+
+    if (error) {
+      return (
+          <Alert variant="destructive" className="m-4">
+              <AlertTitle>Erro</AlertTitle>
+              <AlertDescription>{error}</AlertDescription>
+          </Alert>
+      )
+    }
+    
+    if (accounts.length === 0) {
+      return (
+          <div className="text-center p-8">
+              <p>Nenhuma conta paga encontrada no período.</p>
+          </div>
+      )
+    }
+    
+    return (
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Fornecedor</TableHead>
+            <TableHead>Data de Vencimento</TableHead>
+            <TableHead className="text-right">Valor</TableHead>
+            <TableHead className="text-center">Status</TableHead>
+            <TableHead className="text-center">Ação</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {accounts.map((account) => (
+            <TableRow key={account.id}>
+              <TableCell className="font-medium">{account.fornecedor?.nome}</TableCell>
+              <TableCell>{formatDate(account.data_vencimento)}</TableCell>
+              <TableCell className="text-right">{formatCurrency(account.total)}</TableCell>
+              <TableCell className="text-center">
+                <Badge variant={account.status === 'RECEBIDO' ? 'secondary' : 'destructive'}>
+                  Pago
+                </Badge>
+              </TableCell>
+              <TableCell className="text-center">
+                 <Link href={`/?fornecedor=${encodeURIComponent(account.fornecedor?.nome || '')}&cnpjCpf=${''}&valor=${account.total}&descricao=${encodeURIComponent(account.descricao)}`} passHref>
+                  <Button variant="ghost" size="icon" title="Gerar Empenho">
+                    <FilePlus className="h-5 w-5" />
+                  </Button>
+                </Link>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -41,38 +122,7 @@ export default function ContasPage() {
             <CardDescription>Selecione uma conta para gerar a nota de empenho correspondente.</CardDescription>
           </CardHeader>
           <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Fornecedor</TableHead>
-                  <TableHead>Data de Emissão</TableHead>
-                  <TableHead className="text-right">Valor</TableHead>
-                  <TableHead className="text-center">Status</TableHead>
-                  <TableHead className="text-center">Ação</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {paidAccounts.map((account) => (
-                  <TableRow key={account.id}>
-                    <TableCell className="font-medium">{account.provider}</TableCell>
-                    <TableCell>{formatDate(account.emissionDate)}</TableCell>
-                    <TableCell className="text-right">{formatCurrency(account.value)}</TableCell>
-                    <TableCell className="text-center">
-                      <Badge variant={account.status === 'pago' ? 'secondary' : 'destructive'}>
-                        {account.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-center">
-                       <Link href={`/?provider=${encodeURIComponent(account.provider)}&value=${account.value}`} passHref>
-                        <Button variant="ghost" size="icon" title="Gerar Empenho">
-                          <FilePlus className="h-5 w-5" />
-                        </Button>
-                      </Link>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            {renderContent()}
           </CardContent>
         </Card>
       </main>

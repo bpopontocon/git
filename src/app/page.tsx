@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useSearchParams } from 'next/navigation'
 import { Button } from "@/components/ui/button";
 import { CustomizationForm, type FormData, formSchema } from "@/components/customization-form";
 import Header from "@/components/header";
@@ -11,17 +12,21 @@ import { generatePdf } from "@/lib/pdf-generator";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Home() {
-  const [formData, setFormData] = useState<Partial<FormData>>({
+  const searchParams = useSearchParams()
+
+  const initialFormData: Partial<FormData> = {
     ano: new Date().getFullYear(),
     dataCompetencia: new Date().toISOString().split('T')[0],
     categoria: "",
     centroDeCusto: "",
-    descricao: "",
-    fornecedor: "",
-    cnpjCpf: "",
-    valor: 0,
+    descricao: searchParams.get('descricao') || "",
+    fornecedor: searchParams.get('fornecedor') || "",
+    cnpjCpf: searchParams.get('cnpjCpf') || "",
+    valor: Number(searchParams.get('valor')) || 0,
     desconto: 0,
-  });
+  };
+
+  const [formData, setFormData] = useState<Partial<FormData>>(initialFormData);
   const { toast } = useToast();
 
   const handleDownloadPdf = () => {
@@ -40,6 +45,21 @@ export default function Home() {
 
     generatePdf(result.data, 'template_unico');
   };
+  
+  // Effect to update form when query params change, if needed
+  useEffect(() => {
+     setFormData({
+        ano: new Date().getFullYear(),
+        dataCompetencia: new Date().toISOString().split('T')[0],
+        categoria: "",
+        centroDeCusto: "",
+        descricao: searchParams.get('descricao') || "",
+        fornecedor: searchParams.get('fornecedor') || "",
+        cnpjCpf: searchParams.get('cnpjCpf') || "",
+        valor: Number(searchParams.get('valor')) || 0,
+        desconto: 0,
+     })
+  }, [searchParams]);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -59,7 +79,9 @@ export default function Home() {
         <div className="grid lg:grid-cols-2 gap-8 items-start">
           <div className="space-y-8">
             <CustomizationForm 
+                key={JSON.stringify(initialFormData)} // Re-mount form on data change
                 onFormChange={setFormData}
+                initialData={initialFormData}
             />
           </div>
 

@@ -34,12 +34,13 @@ export type FormData = z.infer<typeof formSchema>;
 
 type CustomizationFormProps = {
   onFormChange: Dispatch<SetStateAction<Partial<FormData>>>;
+  initialData?: Partial<FormData>;
 };
 
-export function CustomizationForm({ onFormChange }: CustomizationFormProps) {
+export function CustomizationForm({ onFormChange, initialData }: CustomizationFormProps) {
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
+    defaultValues: initialData || {
       ano: new Date().getFullYear(),
       dataCompetencia: new Date().toISOString().split('T')[0],
       categoria: "",
@@ -59,6 +60,12 @@ export function CustomizationForm({ onFormChange }: CustomizationFormProps) {
     });
     return () => subscription.unsubscribe();
   }, [form, onFormChange]);
+  
+  React.useEffect(() => {
+    if (initialData) {
+      form.reset(initialData);
+    }
+  }, [initialData, form]);
 
   return (
     <Card>
