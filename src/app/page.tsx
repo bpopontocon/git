@@ -1,16 +1,16 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import Link from 'next/link';
-import { getContasPagas } from '@/ai/flows/conta-azul-flow';
-import type { ContaAPagar } from '@/ai/flows/conta-azul-flow';
+import { getContasPagas, type ContaAPagar } from '@/ai/flows/conta-azul-flow';
 import Header from '@/components/header';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { FilePlus, AlertCircle, Loader2 } from 'lucide-react';
+import { Download, AlertCircle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { generatePdf } from '@/lib/pdf-generator';
+import type { FormData } from '@/lib/pdf-generator';
 
 export default function ContasPagasPage() {
   const [contas, setContas] = useState<ContaAPagar[]>([]);
@@ -25,14 +25,11 @@ export default function ContasPagasPage() {
         const result = await getContasPagas({
           data_vencimento_de: '2024-01-01',
           data_vencimento_ate: '2024-12-31',
-          status: ['PAGO'],
         });
         
         if (result && result.itens) {
             setContas(result.itens);
         } else {
-            // This might happen if the API call fails and we fall back to mock data
-            // Or if the API returns a valid but empty response.
             setContas(result?.itens || []);
         }
 
@@ -47,21 +44,26 @@ export default function ContasPagasPage() {
     fetchContas();
   }, []);
 
-  const formatCurrency = (value?: number) =>
-    new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value || 0);
-
-  const formatDate = (dateString?: string) =>
-    dateString ? new Date(dateString).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : 'N/A';
-
-  const getStatusVariant = (status: string): "default" | "secondary" | "destructive" => {
-    switch (status) {
-      case 'PAGO':
-        return 'default';
-      case 'ATRASADO':
-        return 'destructive';
-      default:
-        return 'secondary';
-    }
+  const handleDownloadPdf = (conta: ContaAPagar) => {
+    const formData: FormData = {
+      ano: new Date().getFullYear(),
+      dataCompetencia: new Date().toISOString().split('T')[0],
+      categoria: "", // This data is not in the API response
+      centroDeCusto: "", // This data is not in the API response
+      descricao: conta.descricao || "",
+      fornecedor: conta.fornecedor?.nome || "",
+      cnpjCpf: conta.fornecedor?.documento || "",
+      valor: conta.pago || 0,
+      desconto: 0,
+      dotacaoOrcamentaria: "",
+      saldoAnteriorDotacao: 0,
+      valorEmpenhadoDotacao: 0,
+      saldoAtualDotacao: 0,
+      valorLiquidadoPagamento: 0,
+      descontoPagamento: 0,
+      valorLiquidoPagamento: 0,
+    };
+    generatePdf(formData, 'template_unico');
   };
 
   return (
@@ -70,9 +72,9 @@ export default function ContasPagasPage() {
       <main className="container mx-auto p-4 md:p-8">
         <Card>
           <CardHeader>
-            <CardTitle>Contas Pagas</CardTitle>
+            <CardTitle>Painel de Contas Pagas</CardTitle>
             <CardDescription>
-              Lista de contas pagas importadas do seu ERP. Selecione uma conta para gerar a nota de empenho.
+              Selecione uma conta para baixar a nota de empenho em PDF.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -86,9 +88,8 @@ export default function ContasPagasPage() {
                 <AlertCircle className="h-8 w-8" />
                 <span className="mt-4 text-lg text-center">{error}</span>
                  <p className="text-sm text-muted-foreground mt-2">Usando dados de exemplo como fallback.</p>
-                 {/* Render table with mock data on error */}
                  <div className="w-full mt-4">
-                    <AccountsTable contas={contas} formatCurrency={formatCurrency} formatDate={formatDate} getStatusVariant={getStatusVariant} />
+                    <AccountsTable contas={contas} onDownloadPdf={handleDownloadPdf} />
                  </div>
               </div>
             ) : contas.length === 0 ? (
@@ -96,7 +97,7 @@ export default function ContasPagasPage() {
                     <p className="text-muted-foreground">Nenhuma conta paga encontrada no período selecionado.</p>
                 </div>
             ) : (
-                <AccountsTable contas={contas} formatCurrency={formatCurrency} formatDate={formatDate} getStatusVariant={getStatusVariant} />
+                <AccountsTable contas={contas} onDownloadPdf={handleDownloadPdf} />
             )}
           </CardContent>
         </Card>
@@ -110,12 +111,26 @@ export default function ContasPagasPage() {
   );
 }
 
+const formatCurrency = (value?: number) =>
+  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value || 0);
 
-function AccountsTable({ contas, formatCurrency, formatDate, getStatusVariant }: {
+const formatDate = (dateString?: string) =>
+  dateString ? new Date(dateString).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : 'N/A';
+
+const getStatusVariant = (status?: string): "default" | "secondary" | "destructive" => {
+  switch (status) {
+    case 'PAGO':
+      return 'default';
+    case 'ATRASADO':
+      return 'destructive';
+    default:
+      return 'secondary';
+  }
+};
+
+function AccountsTable({ contas, onDownloadPdf }: {
     contas: ContaAPagar[],
-    formatCurrency: (value?: number) => string,
-    formatDate: (dateString?: string) => string,
-    getStatusVariant: (status: string) => "default" | "secondary" | "destructive"
+    onDownloadPdf: (conta: ContaAPagar) => void;
 }) {
     return (
         <TooltipProvider>
@@ -139,21 +154,19 @@ function AccountsTable({ contas, formatCurrency, formatDate, getStatusVariant }:
                       <TableCell className="text-right">{formatCurrency(conta.pago)}</TableCell>
                       <TableCell className="text-center">{formatDate(conta.data_vencimento)}</TableCell>
                       <TableCell className="text-center">
-                        <Badge variant={getStatusVariant(conta.status || '')}>
+                        <Badge variant={getStatusVariant(conta.status)}>
                           {conta.status}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
                         <Tooltip>
                             <TooltipTrigger asChild>
-                                <Link href={`/empenho?fornecedor=${encodeURIComponent(conta.fornecedor?.nome || '')}&valor=${conta.pago}&descricao=${encodeURIComponent(conta.descricao || '')}&cnpjCpf=${encodeURIComponent(conta.fornecedor?.documento || '')}`} passHref>
-                                  <Button variant="ghost" size="icon">
-                                    <FilePlus className="h-5 w-5" />
-                                  </Button>
-                                </Link>
+                               <Button variant="ghost" size="icon" onClick={() => onDownloadPdf(conta)}>
+                                  <Download className="h-5 w-5" />
+                                </Button>
                             </TooltipTrigger>
                             <TooltipContent>
-                                <p>Gerar Empenho</p>
+                                <p>Baixar Empenho em PDF</p>
                             </TooltipContent>
                         </Tooltip>
                       </TableCell>

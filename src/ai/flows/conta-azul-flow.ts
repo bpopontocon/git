@@ -9,19 +9,19 @@
  */
 
 import { ai } from '@/ai/genkit';
-import { z } from 'genkit';
+import { z } from 'zod';
 
 const NegociadorSchema = z.object({
     id: z.string().optional(),
     nome: z.string().optional(),
-    documento: z.string().optional(), // Adding document for CNPJ/CPF
+    documento: z.string().optional(),
 });
 
 const ContaAPagarSchema = z.object({
   id: z.string(),
   descricao: z.string().optional(),
   data_vencimento: z.string().optional(),
-  status: z.string().optional(),
+  status: z.string(),
   total: z.number().optional(),
   nao_pago: z.number().optional(),
   pago: z.number().optional(),
@@ -158,10 +158,9 @@ const fetchContasAPagarFlow = ai.defineFlow(
 
 
 export async function getContasPagas(params: ContaAzulParams): Promise<ContasAPagarResponse> {
-    // Ensure status is correctly set to what the API expects for "paid"
     const apiParams: ContaAzulParams = {
         ...params,
-        status: ['PAGO'] // API documentation might use a different status string. Assuming 'PAGO'.
+        status: ['PAGO']
     };
     return fetchContasAPagarFlow(apiParams);
 }

@@ -1,7 +1,27 @@
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
-import type { FormData } from '@/components/customization-form';
 import { font } from './font';
+
+// Define the type for the form data used in PDF generation
+export type FormData = {
+  ano: number;
+  dataCompetencia: string;
+  categoria: string;
+  centroDeCusto: string;
+  descricao: string;
+  fornecedor: string;
+  cnpjCpf: string;
+  valor: number;
+  desconto: number;
+  dotacaoOrcamentaria: string;
+  saldoAnteriorDotacao: number;
+  valorEmpenhadoDotacao: number;
+  saldoAtualDotacao: number;
+  valorLiquidadoPagamento: number;
+  descontoPagamento: number;
+  valorLiquidoPagamento: number;
+};
+
 
 declare module 'jspdf' {
   interface jsPDF {
