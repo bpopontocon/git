@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { getContasPagas, type ContaAPagar } from '@/ai/flows/conta-azul-flow';
 import Header from '@/components/header';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -12,12 +13,22 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { generatePdf } from '@/lib/pdf-generator';
 import type { FormData } from '@/lib/pdf-generator';
 
+function getCookie(name: string): string | undefined {
+  const value = `; ${document.cookie}`;
+  const parts = value.split(`; ${name}=`);
+  if (parts.length === 2) return parts.pop()?.split(';').shift();
+}
+
 export default function ContasPagasPage() {
   const [contas, setContas] = useState<ContaAPagar[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isConnected, setIsConnected] = useState(false);
 
   useEffect(() => {
+    const accessToken = getCookie('conta_azul_access_token');
+    setIsConnected(!!accessToken);
+    
     async function fetchContas() {
       try {
         setLoading(true);
@@ -54,14 +65,12 @@ export default function ContasPagasPage() {
     const formData: FormData = {
       ano: new Date(conta.data_vencimento || new Date()).getFullYear(),
       dataCompetencia: conta.data_vencimento || new Date().toISOString().split('T')[0],
-      // The API doesn't provide these fields, so we use placeholders
       categoria: "Aquis. de Material/Serviço",
       centroDeCusto: "Centro de Custo Principal",
       descricao: conta.descricao || "Descrição não informada",
       fornecedor: conta.fornecedor?.nome || "Fornecedor não informado",
       cnpjCpf: conta.fornecedor?.documento || "Documento não informado",
       valor: conta.pago || 0,
-      // Placeholder values for fields not in the API response
       desconto: 0,
       dotacaoOrcamentaria: "01.02.03-4567-89",
       saldoAnteriorDotacao: 10000,
@@ -80,11 +89,18 @@ export default function ContasPagasPage() {
       <Header />
       <main className="container mx-auto p-4 md:p-8">
         <Card>
-          <CardHeader>
-            <CardTitle>Painel de Contas Pagas</CardTitle>
-            <CardDescription>
-              Selecione uma conta para baixar a nota de empenho em PDF.
-            </CardDescription>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle>Painel de Contas Pagas</CardTitle>
+              <CardDescription>
+                Selecione uma conta para baixar a nota de empenho em PDF.
+              </CardDescription>
+            </div>
+             {!isConnected && (
+              <Button asChild>
+                <Link href="/api/conta-azul/auth">Conectar com Conta Azul</Link>
+              </Button>
+            )}
           </CardHeader>
           <CardContent>
             {loading ? (
@@ -104,6 +120,11 @@ export default function ContasPagasPage() {
               <div className="flex flex-col items-center justify-center py-16 text-destructive">
                 <AlertCircle className="h-8 w-8" />
                 <span className="mt-4 text-lg text-center">{error}</span>
+                 {!isConnected && (
+                    <Button asChild className="mt-4">
+                        <Link href="/api/conta-azul/auth">Conectar com Conta Azul</Link>
+                    </Button>
+                )}
               </div>
             ) : contas.length === 0 ? (
                <div className="text-center py-16">

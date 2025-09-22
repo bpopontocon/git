@@ -10,6 +10,8 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
+import { cookies } from 'next/headers';
+
 
 const NegociadorSchema = z.object({
     id: z.string().optional(),
@@ -58,7 +60,7 @@ const mockData: ContasAPagarResponse = {
     itens: [
         {
             id: 'd7a7f8f0-1b1c-4e1e-9d8a-6b3e4f5g6h7i',
-            descricao: 'Compra de material de escritório',
+            descricao: 'Compra de material de escritório (Exemplo)',
             data_vencimento: '2024-07-20',
             status: 'PAGO',
             total: 150.75,
@@ -74,7 +76,7 @@ const mockData: ContasAPagarResponse = {
         },
         {
             id: 'e8b8g9g1-2c2d-5f2f-0e9b-7c4f5g6h7i8j',
-            descricao: 'Serviço de manutenção de ar condicionado',
+            descricao: 'Serviço de manutenção de ar condicionado (Exemplo)',
             data_vencimento: '2024-07-22',
             status: 'PAGO',
             total: 450.00,
@@ -100,12 +102,15 @@ const fetchContasAPagarFlow = ai.defineFlow(
         outputSchema: ContasAPagarResponseSchema,
     },
     async (params) => {
-        // In a real scenario, you would implement OAuth2 to get the token.
-        // For this example, we'll use a placeholder.
-        const accessToken = process.env.CONTA_AZUL_ACCESS_TOKEN;
+        // Try to get access token from cookie first
+        const cookieStore = cookies();
+        const accessTokenFromCookie = cookieStore.get('conta_azul_access_token')?.value;
+
+        // Fallback to environment variable if not in cookie
+        const accessToken = accessTokenFromCookie || process.env.CONTA_AZUL_ACCESS_TOKEN;
         
         if (!accessToken || accessToken === 'DUMMY_TOKEN') {
-            console.warn("Conta Azul access token not set. Using mock data.");
+            console.warn("Conta Azul access token não encontrado. Usando dados de exemplo.");
             return mockData;
         }
 
@@ -140,7 +145,7 @@ const fetchContasAPagarFlow = ai.defineFlow(
             if (!response.ok) {
                 const errorBody = await response.text();
                 console.error(`API Error: ${response.status} ${response.statusText}`, errorBody);
-                throw new Error(`Falha na chamada da API: ${response.statusText}. Verifique o token de acesso.`);
+                throw new Error(`Falha na chamada da API: ${response.statusText}. Verifique o token de acesso. Usando dados de exemplo.`);
             }
 
             const data = await response.json();
@@ -157,7 +162,7 @@ const fetchContasAPagarFlow = ai.defineFlow(
         } catch (error: any) {
             console.error("Error fetching data from Conta Azul API, returning mock data.", error);
             // Fallback to mock data in case of any error
-            throw new Error(`Erro ao buscar dados do Conta Azul: ${error.message}. Usando dados de exemplo.`);
+            throw new Error(`Erro ao buscar dados do Conta Azul: ${error.message}`);
         }
     }
 );
