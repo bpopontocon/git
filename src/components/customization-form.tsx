@@ -28,6 +28,13 @@ export const formSchema = z.object({
   cnpjCpf: z.string().min(11, "CNPJ/CPF inválido.").max(18, "CNPJ/CPF inválido."),
   valor: z.coerce.number().positive("O valor deve ser positivo."),
   desconto: z.coerce.number().min(0, "O desconto não pode ser negativo.").optional().default(0),
+  dotacaoOrcamentaria: z.string().optional(),
+  saldoAnteriorDotacao: z.coerce.number().optional(),
+  valorEmpenhadoDotacao: z.coerce.number().optional(),
+  saldoAtualDotacao: z.coerce.number().optional(),
+  valorLiquidadoPagamento: z.coerce.number().optional(),
+  descontoPagamento: z.coerce.number().optional(),
+  valorLiquidoPagamento: z.coerce.number().optional(),
 });
 
 export type FormData = z.infer<typeof formSchema>;
@@ -50,6 +57,13 @@ export function CustomizationForm({ onFormChange, initialData }: CustomizationFo
       cnpjCpf: "",
       valor: 0,
       desconto: 0,
+      dotacaoOrcamentaria: "",
+      saldoAnteriorDotacao: 0,
+      valorEmpenhadoDotacao: 0,
+      saldoAtualDotacao: 0,
+      valorLiquidadoPagamento: 0,
+      descontoPagamento: 0,
+      valorLiquidoPagamento: 0,
     },
     mode: "onChange"
   });
@@ -68,6 +82,7 @@ export function CustomizationForm({ onFormChange, initialData }: CustomizationFo
   }, [initialData, form]);
 
   return (
+    <>
     <Card>
       <CardHeader>
         <CardTitle>Detalhes do Empenho</CardTitle>
@@ -201,5 +216,125 @@ export function CustomizationForm({ onFormChange, initialData }: CustomizationFo
         </Form>
       </CardContent>
     </Card>
+
+    <Card>
+        <CardHeader>
+            <CardTitle>Dotação Orçamentária</CardTitle>
+        </CardHeader>
+        <CardContent>
+            <Form {...form}>
+            <form className="space-y-6">
+                <FormField
+                    control={form.control}
+                    name="dotacaoOrcamentaria"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Dotação Orçamentária</FormLabel>
+                        <FormControl>
+                            <Input placeholder="Dotação" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                />
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <FormField
+                        control={form.control}
+                        name="saldoAnteriorDotacao"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Saldo Anterior</FormLabel>
+                            <FormControl>
+                                <Input type="number" placeholder="0.00" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    <FormField
+                        control={form.control}
+                        name="valorEmpenhadoDotacao"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Valor Empenhado</FormLabel>
+                            <FormControl>
+                                <Input type="number" placeholder="0.00" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                     <FormField
+                        control={form.control}
+                        name="saldoAtualDotacao"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Saldo Atual</FormLabel>
+                            <FormControl>
+                                <Input type="number" placeholder="0.00" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                </div>
+            </form>
+            </Form>
+        </CardContent>
+    </Card>
+
+    <Card>
+        <CardHeader>
+            <CardTitle>Pagamento</CardTitle>
+        </CardHeader>
+        <CardContent>
+            <Form {...form}>
+             <form className="space-y-6">
+                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <FormField
+                        control={form.control}
+                        name="valorLiquidadoPagamento"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Valor Liquidado</FormLabel>
+                            <FormControl>
+                                <Input type="number" placeholder="0.00" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    <FormField
+                        control={form.control}
+                        name="descontoPagamento"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Desconto</FormLabel>
+                            <FormControl>
+                                <Input type="number" placeholder="0.00" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                     <FormField
+                        control={form.control}
+                        name="valorLiquidoPagamento"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Valor Líquido</FormLabel>
+                            <FormControl>
+                                <Input type="number" placeholder="0.00" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                </div>
+             </form>
+            </Form>
+        </CardContent>
+    </Card>
+    </>
   );
 }

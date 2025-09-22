@@ -28,8 +28,9 @@ export const generatePdf = (formData: FormData, templateId: string) => {
     const formatDate = (dateString?: string) => dateString ? new Date(dateString + 'T00:00:00').toLocaleDateString('pt-BR') : '...';
 
     const valor = formData.valor || 0;
-    const desconto = formData.desconto || 0;
-    const valorAPagar = valor - desconto;
+    const valorLiquidado = formData.valorLiquidadoPagamento || 0;
+    const descontoPagamento = formData.descontoPagamento || 0;
+    const valorLiquidoPagamento = formData.valorLiquidoPagamento || 0;
 
     // Header
     doc.setFontSize(10);
@@ -89,7 +90,7 @@ export const generatePdf = (formData: FormData, templateId: string) => {
     yPos += (splitText2.length * 5) + 10;
     
     // Ordenador
-    doc.text("Ordenador da Despesa: ____________________________", pageWidth / 2, yPos, { align: "center"});
+    doc.text("________________________________________", pageWidth / 2, yPos, { align: "center"});
     yPos += 5;
     doc.setFontSize(8);
     doc.text("Paulo Cesar Mendes Alves (Presidente - CPF: 588.624.806-44)", pageWidth / 2, yPos, { align: "center"});
@@ -102,16 +103,24 @@ export const generatePdf = (formData: FormData, templateId: string) => {
     doc.setLineDash([], 0);
     yPos += 5;
     doc.text("Sendo o saldo da dotação orçamentária o abaixo demonstrado:", pageWidth / 2, yPos, { align: "center"});
-    yPos += 8;
+    yPos += 5;
+    
+    doc.line(startX, yPos, endX, yPos);
+    yPos += 5;
+    doc.text(`Dotação Orçamentária: ${formData.dotacaoOrcamentaria || ''}`, startX, yPos);
+    yPos += 5;
+    doc.line(startX, yPos, endX, yPos);
+    yPos += 5;
 
-    doc.text("Saldo Anterior: Verificar", startX, yPos);
-    doc.text(`Valor Liquidado: ${formatCurrency(valor)}`, pageWidth / 2 + 5, yPos);
+
+    doc.text(`Saldo Anterior: ${formatCurrency(formData.saldoAnteriorDotacao)}`, startX, yPos);
+    doc.text(`Valor Liquidado: ${formatCurrency(valorLiquidado)}`, pageWidth / 2 + 5, yPos);
     yPos += 5;
-    doc.text(`Valor Empenhado: ${formatCurrency(valor)}`, startX, yPos);
-    doc.text(`Desconto: ${formatCurrency(desconto)}`, pageWidth / 2 + 5, yPos);
+    doc.text(`Valor Empenhado: ${formatCurrency(formData.valorEmpenhadoDotacao)}`, startX, yPos);
+    doc.text(`Desconto: ${formatCurrency(descontoPagamento)}`, pageWidth / 2 + 5, yPos);
     yPos += 5;
-    doc.text("Saldo Atual: Verificar", startX, yPos);
-    doc.text(`Valor Líquido: ${formatCurrency(valorAPagar)}`, pageWidth / 2 + 5, yPos);
+    doc.text(`Saldo Atual: ${formatCurrency(formData.saldoAtualDotacao)}`, startX, yPos);
+    doc.text(`Valor Líquido: ${formatCurrency(valorLiquidoPagamento)}`, pageWidth / 2 + 5, yPos);
     yPos += 8;
 
     // Assinaturas
@@ -122,17 +131,20 @@ export const generatePdf = (formData: FormData, templateId: string) => {
     doc.text("Assinaturas:", startX, yPos);
     yPos += 8;
 
-    const col1X = startX + 10;
-    const col2X = pageWidth / 2 + 10;
+    const col1X = startX + 5;
+    const col2X = pageWidth / 2 + 5;
+    doc.text("____________________________", col1X, yPos);
+    doc.text("____________________________", col2X, yPos);
+    yPos += 5;
     doc.text("Nome:", col1X, yPos);
     doc.text("Nome:", col2X, yPos);
-    yPos += 8;
+    yPos += 5;
     doc.text("CPF:", col1X, yPos);
     doc.text("CPF:", col2X, yPos);
-    yPos += 8;
+    yPos += 5;
     doc.text("Cargo:", col1X, yPos);
     doc.text("Cargo:", col2X, yPos);
-    yPos += 8;
+    yPos += 5;
     doc.text("Data:", col1X, yPos);
     doc.text("Data:", col2X, yPos);
     yPos += 10;
@@ -145,9 +157,11 @@ export const generatePdf = (formData: FormData, templateId: string) => {
     const text3 = `Recebi(emos) a importância de ${formatCurrency(valor)}, refere a despesa acima mencionada, da qual e dada plena quitação na data:`;
     const splitText3 = doc.splitTextToSize(text3, pageWidth - 28);
     doc.text(splitText3, startX, yPos);
-    yPos += (splitText3.length * 5) + 5;
+    yPos += (splitText3.length * 5) + 8;
+    doc.text("____________________________", startX, yPos);
+    yPos += 5;
     doc.text("Nome:", startX, yPos);
-    yPos += 8;
+    yPos += 5;
     doc.text("CPF:", startX, yPos);
     
     doc.save(`empenho_${formData.fornecedor?.replace(/\s/g, '_') || 'documento'}.pdf`);

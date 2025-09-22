@@ -1,3 +1,5 @@
+"use client";
+
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import type { FormData } from "./customization-form";
@@ -13,7 +15,10 @@ export function PdfPreview({ formData }: PdfPreviewProps) {
 
   const valor = formData.valor || 0;
   const desconto = formData.desconto || 0;
-  const valorAPagar = valor - desconto;
+
+  const valorLiquidado = formData.valorLiquidadoPagamento || 0;
+  const descontoPagamento = formData.descontoPagamento || 0;
+  const valorLiquidoPagamento = formData.valorLiquidoPagamento || 0;
 
   return (
     <Card>
@@ -62,17 +67,19 @@ export function PdfPreview({ formData }: PdfPreviewProps) {
           <section className="text-center mb-4">
             <p>Sendo o saldo da dotação orçamentária o abaixo demonstrado:</p>
           </section>
+          
+          <div className="border-b border-black pb-1 mb-2">Dotação Orçamentária: {formData.dotacaoOrcamentaria || '{Dotação}'}</div>
 
-          <section className="grid grid-cols-2 gap-x-8 text-xs mb-4">
+          <section className="grid grid-cols-2 gap-x-8 text-xs my-4">
             <div>
-              <p>Saldo Anterior: Verificar</p>
-              <p>Valor Empenhado: {formatCurrency(formData.valor)}</p>
-              <p>Saldo Atual: Verificar</p>
+              <p>Saldo Anterior: {formatCurrency(formData.saldoAnteriorDotacao)}</p>
+              <p>Valor Empenhado: {formatCurrency(formData.valorEmpenhadoDotacao)}</p>
+              <p>Saldo Atual: {formatCurrency(formData.saldoAtualDotacao)}</p>
             </div>
              <div>
-              <p>Valor Liquidado: {formatCurrency(formData.valor)}</p>
-              <p>Desconto: {formatCurrency(formData.desconto)}</p>
-              <p>Valor Líquido: {formatCurrency(valorAPagar)}</p>
+              <p>Valor Liquidado: {formatCurrency(valorLiquidado)}</p>
+              <p>Desconto: {formatCurrency(descontoPagamento)}</p>
+              <p>Valor Líquido: {formatCurrency(valorLiquidoPagamento)}</p>
             </div>
           </section>
 
@@ -81,6 +88,7 @@ export function PdfPreview({ formData }: PdfPreviewProps) {
           <section className="grid grid-cols-2 gap-x-8 mt-6 text-xs">
             <div>
               <p className="font-bold mb-2">Assinaturas:</p>
+              <p className="mt-8">_________________________</p>
               <p>Nome:</p>
               <p className="mt-2">CPF:</p>
               <p className="mt-2">Cargo:</p>
@@ -88,6 +96,7 @@ export function PdfPreview({ formData }: PdfPreviewProps) {
             </div>
             <div>
               <p className="font-bold mb-2">&nbsp;</p>
+              <p className="mt-8">_________________________</p>
               <p>Nome:</p>
               <p className="mt-2">CPF:</p>
               <p className="mt-2">Cargo:</p>
@@ -99,7 +108,8 @@ export function PdfPreview({ formData }: PdfPreviewProps) {
 
             <section className="mt-4 text-xs">
                 <p>Recebi(emos) a importância de R$ {formatCurrency(valor)}, refere a despesa acima mencionada, da qual e dada plena quitação na data:</p>
-                <div className="mt-4">
+                <div className="mt-8">
+                    <p>_________________________</p>
                     <p>Nome:</p>
                     <p className="mt-2">CPF:</p>
                 </div>
