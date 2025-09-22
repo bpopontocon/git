@@ -10,8 +10,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        body: ['Inter', 'sans-serif'],
-        headline: ['Inter', 'sans-serif'],
+        body: ['Prompt', 'sans-serif'],
+        headline: ['Prompt', 'sans-serif'],
         code: ['monospace'],
       },
       colors: {
