@@ -104,8 +104,8 @@ const fetchContasAPagarFlow = ai.defineFlow(
         // For this example, we'll use a placeholder.
         const accessToken = process.env.CONTA_AZUL_ACCESS_TOKEN || 'DUMMY_TOKEN';
         
-        if (!accessToken || accessToken === 'DUMMY_TOKEN') {
-            console.warn("Conta Azul access token not configured. Using mock data.");
+        if (!accessToken || accessToken === 'DUMMY_TOKEN' || !process.env.CONTA_AZUL_API_BASE_URL) {
+            console.warn("Conta Azul config not set. Using mock data.");
             return mockData;
         }
 
@@ -161,7 +161,7 @@ export async function getContasPagas(params: ContaAzulParams): Promise<ContasAPa
     // Ensure status is correctly set to what the API expects for "paid"
     const apiParams: ContaAzulParams = {
         ...params,
-        status: ['PAGO'] // API documentation might use a different status string like 'PAID' or 'QUITADO'. Assuming 'PAGO'.
+        status: ['PAGO'] // API documentation might use a different status string. Assuming 'PAGO'.
     };
     return fetchContasAPagarFlow(apiParams);
 }
