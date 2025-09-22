@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
 import { useSearchParams } from 'next/navigation'
 import { Button } from "@/components/ui/button";
 import { CustomizationForm, type FormData, formSchema } from "@/components/customization-form";
@@ -24,6 +23,13 @@ export default function Home() {
     cnpjCpf: searchParams.get('cnpjCpf') || "",
     valor: Number(searchParams.get('valor')) || 0,
     desconto: 0,
+    dotacaoOrcamentaria: "",
+    saldoAnteriorDotacao: 0,
+    valorEmpenhadoDotacao: 0,
+    saldoAtualDotacao: 0,
+    valorLiquidadoPagamento: 0,
+    descontoPagamento: 0,
+    valorLiquidoPagamento: 0,
   };
 
   const [formData, setFormData] = useState<Partial<FormData>>(initialFormData);
@@ -48,17 +54,13 @@ export default function Home() {
   
   // Effect to update form when query params change, if needed
   useEffect(() => {
-     setFormData({
-        ano: new Date().getFullYear(),
-        dataCompetencia: new Date().toISOString().split('T')[0],
-        categoria: "",
-        centroDeCusto: "",
-        descricao: searchParams.get('descricao') || "",
-        fornecedor: searchParams.get('fornecedor') || "",
-        cnpjCpf: searchParams.get('cnpjCpf') || "",
-        valor: Number(searchParams.get('valor')) || 0,
-        desconto: 0,
-     })
+     setFormData(prev => ({
+        ...prev,
+        descricao: searchParams.get('descricao') || prev.descricao,
+        fornecedor: searchParams.get('fornecedor') || prev.fornecedor,
+        cnpjCpf: searchParams.get('cnpjCpf') || prev.cnpjCpf,
+        valor: Number(searchParams.get('valor')) || prev.valor,
+     }))
   }, [searchParams]);
 
   return (
@@ -68,12 +70,6 @@ export default function Home() {
         <div className="text-center mb-12">
             <h2 className="text-4xl font-bold font-headline">Gerador de Nota de Empenho</h2>
             <p className="text-lg text-muted-foreground mt-2">Crie e personalize seus documentos de empenho com facilidade.</p>
-        </div>
-        
-        <div className="text-center mb-8">
-          <Link href="/contas" passHref>
-            <Button variant="outline">Ver Contas Pagas do ERP</Button>
-          </Link>
         </div>
 
         <div className="grid lg:grid-cols-2 gap-8 items-start">
