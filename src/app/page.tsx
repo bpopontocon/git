@@ -30,7 +30,7 @@ export default function Home() {
         title: "Erro de Validação",
         description: "Por favor, preencha todos os campos corretamente antes de gerar o PDF.",
       });
-      console.error(result.error.flatten().fieldErrors);
+      console.error(JSON.stringify(result.error.flatten().fieldErrors));
       return;
     }
 
