@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { CustomizationForm, type FormData, formSchema } from "@/components/customization-form";
 import Header from "@/components/header";
@@ -47,6 +48,12 @@ export default function Home() {
         <div className="text-center mb-12">
             <h2 className="text-4xl font-bold font-headline">Gerador de Nota de Empenho</h2>
             <p className="text-lg text-muted-foreground mt-2">Crie e personalize seus documentos de empenho com facilidade.</p>
+        </div>
+        
+        <div className="text-center mb-8">
+          <Link href="/contas" passHref>
+            <Button variant="outline">Ver Contas Pagas do ERP</Button>
+          </Link>
         </div>
 
         <div className="grid lg:grid-cols-2 gap-8 items-start">
