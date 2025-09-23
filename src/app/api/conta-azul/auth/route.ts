@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { type NextRequest } from 'next/server';
+import { cookies } from 'next/headers';
 
 export async function GET(req: NextRequest) {
   const authUrl = process.env.CONTA_AZUL_AUTH_URL;
@@ -21,14 +22,13 @@ export async function GET(req: NextRequest) {
     scope: scope,
   });
 
-  // You should store the state in a cookie to verify it in the callback
-  const response = new Response(null, {
-    status: 302,
-    headers: {
-        'Location': `${authUrl}?${params.toString()}`,
-        'Set-Cookie': `conta_azul_oauth_state=${state}; Path=/; HttpOnly; Max-Age=300`,
-    }
+  // Store the state in a cookie to verify it in the callback
+  cookies().set('conta_azul_oauth_state', state, {
+    path: '/',
+    httpOnly: true,
+    maxAge: 300, // 5 minutes
   });
 
-  return response;
+  // Redirect to the authorization URL
+  redirect(`${authUrl}?${params.toString()}`);
 }
